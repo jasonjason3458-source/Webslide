@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI세미나_인터랙티브_웹슬라이드_최종 - 지자체 악성 민원 자동 분류 및 공무원 보호 AI 시스템</title>
+  <style>
+    /* ==========================================================================
+       [1] 디자인 토큰 및 듀얼 테마 (Dark / Light Mode) 변수 정의
+       ========================================================================== */
+    :root {
+      /* 다크 모드 (기본값: Deep Slate) */
+      --bg-primary: #0F172A;
+      --bg-secondary: #1E293B;
+      --bg-card: rgba(30, 41, 59, 0.78);
+      --bg-card-solid: #1E293B;
+      --bg-toolbar: rgba(15, 23, 42, 0.88);
+      --border-color: rgba(148, 163, 184, 0.2);
+      --border-strong: rgba(59, 130, 246, 0.45);
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #94A3B8;
+
+      /* 핵심 강조 컬러 */
+      --accent-blue: #3B82F6;
+      --accent-blue-soft: rgba(59, 130, 246, 0.16);
+      --accent-emerald: #10B981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.16);
+      --accent-amber: #F59E0B;
+      --accent-amber-soft: rgba(245, 158, 11, 0.16);
+      --accent-red: #EF4444;
+      --accent-red-soft: rgba(239, 68, 68, 0.16);
+
+      --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.45);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
+      --glass-blur: blur(14px);
+    }
+
+    html[data-theme="light"] {
+      --bg-primary: #F8FAFC;
+      --bg-secondary: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-card-solid: #FFFFFF;
+      --bg-toolbar: rgba(248, 250, 252, 0.92);
+      --border-color: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(59, 130, 246, 0.4);
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+
+      --accent-blue: #2563EB;
+      --accent-blue-soft: rgba(37, 99, 235, 0.1);
+      --accent-emerald: #059669;
+      --accent-emerald-soft: rgba(5, 150, 105, 0.1);
+      --accent-amber: #D97706;
+      --accent-amber-soft: rgba(217, 119, 6, 0.12);
+      --accent-red: #DC2626;
+      --accent-red-soft: rgba(220, 38, 38, 0.1);
+
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.1);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    /* ==========================================================================
+       [2] 기본 리셋 및 레이아웃 구조
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.12), transparent 38%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.09), transparent 40%);
+    }
+
+    /* 최상단 3px 진행률 바 */
+    #progress-bar-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: rgba(148, 163, 184, 0.2);
+      z-index: 10050;
+    }
+
+    #progress-bar {
+      height: 100%;
+      width: 8.33%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-emerald));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ==========================================================================
+       [3] 상단 및 하단 고정 발표 툴바
+       ========================================================================== */
+    .toolbar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: var(--bg-toolbar);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      z-index: 10020;
+      max-width: 96vw;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #top-toolbar {
+      top: 12px;
+    }
+
+    #bottom-toolbar {
+      bottom: 12px;
+    }
+
+    .tool-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      background: var(--accent-blue-soft);
+      color: var(--text-primary);
+    }
+
+    .tool-btn.active {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(59, 130, 246, 0.4);
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border-color);
+      margin: 0 2px;
+    }
+
+    #slide-counter {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+      padding: 0 8px;
+      letter-spacing: 0.04em;
+    }
+
+    /* 펜 색상 선택 칩 */
+    #pen-colors {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding-left: 4px;
+    }
+
+    #pen-colors.visible {
+      display: inline-flex;
+    }
+
+    .color-chip {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease;
+    }
+
+    .color-chip:hover,
+    .color-chip.selected {
+      transform: scale(1.22);
+      outline: 2px solid var(--accent-blue);
+    }
+
+    /* ==========================================================================
+       [4] 16:9 반응형 스마트 스테이지 및 슬라이드 컨테이너
+       ========================================================================== */
+    #stage-wrapper {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 58px 16px 58px;
+    }
+
+    #slide-deck {
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 116px);
+      background: var(--bg-card);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 32px 44px 28px;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      animation: slideFadeIn 0.35s ease;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes slideFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 슬라이드 공통 헤더 */
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .slide-title {
+      font-size: clamp(1.25rem, 2.1vw, 1.75rem);
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .slide-subtitle {
+      font-size: clamp(0.85rem, 1.1vw, 0.98rem);
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .scope-pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 슬라이드 본문 영역 */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    /* 슬라이드 공통 푸터 */
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      padding-top: 10px;
+      margin-top: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       [5] 순차 공개 (Staggered Reveal - Fragment) 애니메이션
+       ========================================================================== */
+    .fragment {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    .fragment.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* ==========================================================================
+       [6] 공통 UI 컴포넌트 (카드, 배지, 그리드, 배너)
+       ========================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-blue {
+      border-top: 3px solid var(--accent-blue);
+    }
+
+    .card-emerald {
+      border-top: 3px solid var(--accent-emerald);
+    }
+
+    .card-amber {
+      border-top: 3px solid var(--accent-amber);
+    }
+
+    .card-red {
+      border-top: 3px solid var(--accent-red);
+    }
+
+    .card h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p,
+    .card li {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.52;
+    }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-left: 16px;
+    }
+
+    .clean-list li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--accent-blue);
+      font-weight: 800;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .badge-blue {
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+    }
+
+    .badge-emerald {
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+    }
+
+    .badge-amber {
+      background: var(--accent-amber-soft);
+      color: var(--accent-amber);
+    }
+
+    .badge-red {
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+    }
+
+    .principle-banner {
+      background: linear-gradient(90deg, var(--accent-blue-soft), var(--accent-emerald-soft));
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       [7] 슬라이드별 전용 인터랙티브 스타일
+       ========================================================================== */
+    /* Slide 01 표지 */
+    .cover-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      height: 100%;
+      gap: 20px;
+      padding: 10px 20px;
+    }
+
+    .cover-title {
+      font-size: clamp(1.65rem, 3.1vw, 2.55rem);
+      font-weight: 900;
+      line-height: 1.24;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--accent-blue) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .cover-sub {
+      font-size: clamp(1rem, 1.45vw, 1.22rem);
+      font-weight: 600;
+      color: var(--accent-emerald);
+    }
+
+    .cover-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(240px, 360px));
+      gap: 14px;
+      width: 100%;
+      max-width: 740px;
+      margin-top: 6px;
+    }
+
+    .meta-box {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      text-align: left;
+    }
+
+    .meta-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Slide 04 인터랙티브 시뮬레이터 */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .scenario-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card-solid);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      color: var(--text-primary);
+    }
+
+    .scenario-btn:hover {
+      border-color: var(--accent-blue);
+      transform: translateX(3px);
+    }
+
+    .scenario-btn.active {
+      border-color: var(--accent-blue);
+      background: var(--accent-blue-soft);
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.2);
+    }
+
+    .sim-result-box {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+    }
+
+    .dim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .dim-item {
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .dim-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .dim-bar-bg {
+      height: 7px;
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .dim-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.45s ease, background-color 0.3s ease;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-card-solid);
+      border-radius: 14px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      font-weight: 700;
+      color: var(--accent-blue);
+    }
+
+    .loading-overlay.active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--accent-blue-soft);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Slide 06 Plan-Approval-Execute 스테퍼 */
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .step-card {
+      background: var(--bg-card-solid);
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .step-card.step-active {
+      border-color: var(--accent-blue);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.18);
+    }
+
+    .step-card.step-done {
+      border-color: var(--accent-emerald);
+    }
+
+    .stamp-box {
+      margin-top: 6px;
+      padding: 8px 12px;
+      border: 2px dashed var(--accent-emerald);
+      border-radius: 10px;
+      color: var(--accent-emerald);
+      font-weight: 800;
+      font-size: 0.84rem;
+      text-align: center;
+      background: var(--accent-emerald-soft);
+      transform: scale(0.95);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .stamp-box.stamped {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .action-btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-btn.emerald {
+      background: var(--accent-emerald);
+    }
+
+    /* Slide 07 HITL Before/After 탭 */
+    .tab-bar {
+      display: flex;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-card-solid);
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn.active-red {
+      border-color: var(--accent-red);
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+    }
+
+    .tab-btn.active-emerald {
+      border-color: var(--accent-emerald);
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+    }
+
+    .hitl-panel {
+      display: none;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px 22px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hitl-panel.active {
+      display: flex;
+    }
+
+    .hallucination-mark {
+      background: var(--accent-red-soft);
+      color: var(--accent-red);
+      border-bottom: 2px wavy var(--accent-red);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      cursor: help;
+      position: relative;
+    }
+
+    .verified-mark {
+      background: var(--accent-emerald-soft);
+      color: var(--accent-emerald);
+      border-bottom: 2px solid var(--accent-emerald);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    /* 테이블 스타일 */
+    .styled-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .styled-table th,
+    .styled-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-color);
+      text-align: left;
+      line-height: 1.45;
+    }
+
+    .styled-table th {
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .styled-table td {
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       [8] 발표 보조 오버레이 (Canvas 판서, 레이저, 타이머, 돋보기, 가리기, 목차)
+       ========================================================================== */
+    #draw-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    #draw-canvas.drawing-active {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    #laser-dot {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #EF4444;
+      box-shadow: 0 0 12px 4px rgba(239, 68, 68, 0.85), 0 0 24px 8px rgba(239, 68, 68, 0.45);
+      pointer-events: none;
+      z-index: 10010;
+      display: none;
+      transform: translate(-50%, -50%);
+    }
+
+    .laser-trail {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.55);
+      pointer-events: none;
+      z-index: 10009;
+      transform: translate(-50%, -50%);
+      animation: trailFade 0.35s linear forwards;
+    }
+
+    @keyframes trailFade {
+      to {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3);
+      }
+    }
+
+    /* 발표 타이머 팝업 */
+    #timer-popup {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card-solid);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px 20px;
+      box-shadow: var(--shadow-lg);
+      z-index: 10030;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 260px;
+    }
+
+    #timer-popup.visible {
+      display: flex;
+    }
+
+    #timer-display {
+      font-size: 2rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    #timer-display.warning {
+      color: var(--accent-red);
+      animation: pulseWarn 1s infinite;
+    }
+
+    @keyframes pulseWarn {
+      50% { opacity: 0.5; }
+    }
+
+    /* 화면 가리기 오버레이 (Blackout / Whiteout) */
+    #screen-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 10015;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    #screen-curtain.blackout {
+      display: flex;
+      background: #000000;
+      color: #64748B;
+    }
+
+    #screen-curtain.whiteout {
+      display: flex;
+      background: #FFFFFF;
+      color: #94A3B8;
+    }
+
+    /* 2배 원형 돋보기 렌즈 */
+    #magnifier-lens {
+      position: fixed;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: 3px solid var(--accent-blue);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 10012;
+      display: none;
+      background: var(--bg-primary);
+      transform: translate(-50%, -50%);
+    }
+
+    #magnifier-clone {
+      position: absolute;
+      transform-origin: 0 0;
+      pointer-events: none;
+    }
+
+    /* 전체 목차 그리드 모달 (4x3) */
+    #overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 10040;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    #overview-modal.visible {
+      display: flex;
+    }
+
+    .overview-container {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 22px 26px;
+      box-shadow: var(--shadow-lg);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .thumb-card {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .thumb-card:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-2px);
+    }
+
+    .thumb-card.current {
+      border-color: var(--accent-emerald);
+      background: var(--accent-emerald-soft);
+    }
+
+    .thumb-num {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+    }
+
+    .thumb-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    /* 반응형 미디어 쿼리 */
+    @media (max-width: 960px) {
+      #slide-deck {
+        aspect-ratio: auto;
+        height: calc(100vh - 124px);
+      }
+      .slide {
+        padding: 20px 22px;
+      }
+      .grid-2, .grid-3, .grid-4, .sim-layout, .stepper-grid, .overview-grid {
+        grid-template-columns: 1fr;
+      }
+      .cover-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 최상단 3px 진행률 바 -->
+  <div id="progress-bar-container">
+    <div id="progress-bar"></div>
+  </div>
+
+  <!-- 상단 고정 내비게이션 툴바 -->
+  <nav id="top-toolbar" class="toolbar" aria-label="슬라이드 상단 제어바">
+    <button type="button" class="tool-btn" id="btn-home" title="첫 슬라이드 (Home)">🏠 처음</button>
+    <button type="button" class="tool-btn" id="btn-overview" title="전체 목차 그리드 (M)">☰ 목차</button>
+    <div class="toolbar-divider"></div>
+    <button type="button" class="tool-btn" id="btn-prev" title="이전 단계/슬라이드 (←)">◀</button>
+    <span id="slide-counter">01 / 12</span>
+    <button type="button" class="tool-btn" id="btn-next" title="다음 단계/슬라이드 (→ / Space)">▶</button>
+    <div class="toolbar-divider"></div>
+    <button type="button" class="tool-btn" id="btn-theme" title="다크/라이트 테마 전환">🌗 테마</button>
+    <button type="button" class="tool-btn" id="btn-fullscreen" title="전체화면 전환">⛶ 전체화면</button>
+  </nav>
+
+  <!-- 메인 16:9 슬라이드 스테이지 -->
+  <main id="stage-wrapper">
+    <div id="slide-deck">
+
+      <!-- ======================================================================
+           [SLIDE 01] 표지
+           ====================================================================== -->
+      <section class="slide active" data-slide="1" data-title="표지: 지자체 악성 민원 자동 분류 및 공무원 보호 AI 시스템">
+        <div class="cover-wrap">
+          <span class="slide-kicker">GACHON UNIVERSITY · DEPT. OF PUBLIC ADMINISTRATION</span>
+          <h1 class="cover-title">
+            지자체 악성 민원 자동 분류 및<br />공무원 보호 AI 시스템
+          </h1>
+          <p class="cover-sub">AX 전환 및 Human-in-the-Loop 설계 기획안</p>
+
+          <div class="cover-meta-grid fragment" data-step="1">
+            <div class="meta-box">
+              <div class="meta-label">교과목 및 소속</div>
+              <div class="meta-value">과목: AI 활용 행정세미나 (가천대학교 행정학과)</div>
+            </div>
+            <div class="meta-box">
+              <div class="meta-label">지도 및 설계</div>
+              <div class="meta-value">담당교수: 나병인 교수 | 만든이: 박제민</div>
+            </div>
+          </div>
+
+          <div class="principle-banner fragment" data-step="2" style="max-width: 740px;">
+            <span>📌</span>
+            <span>가상 시나리오 기반 설계·검증 포트폴리오 (실제 지자체 행정시스템 미연동)</span>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <span>AI 활용 행정세미나 기말고사 대체 포트폴리오</span>
+          <span>키보드 → / Space 키로 단계별 진행</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 02] 문제 설정
+           ====================================================================== -->
+      <section class="slide" data-slide="2" data-title="문제 설정: 지자체 악성 민원 대응의 구조적 딜레마">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">01 · PROBLEM DEFINITION</span>
+            <h2 class="slide-title">지자체 악성 민원 대응의 구조적 딜레마와 담당자 보호</h2>
+            <p class="slide-subtitle">정당한 권리 행사와 위법·특이 민원 사이의 경계에서 담당 공무원이 겪는 실무적 부담</p>
+          </div>
+          <span class="scope-pill">구조적 문제 진단</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card-blue fragment" data-step="1">
+              <h3>🧩 1. 장문·혼재된 민원 맥락 파악의 어려움</h3>
+              <ul class="clean-list">
+                <li>정당한 행정 요구와 감정적 표현·반복 주장이 한 문서에 혼재</li>
+                <li>초기 접수 단계에서 핵심 요지와 위험 신호를 신속히 구분하기 어려움</li>
+              </ul>
+            </div>
+            <div class="card card-amber fragment" data-step="2">
+              <h3>📋 2. 접수·기록 및 정보 정리 부담 집중</h3>
+              <ul class="clean-list">
+                <li>전화·방문·온라인 등 다채널 이력을 담당자 개인이 수작업으로 정리</li>
+                <li>특이 민원 발생 시 보호 조치 요청에 필요한 근거 정리 시간 부족</li>
+              </ul>
+            </div>
+            <div class="card card-red fragment" data-step="3">
+              <h3>⚖️ 3. 현장 판단 기준의 일관성 부족</h3>
+              <ul class="clean-list">
+                <li>부서·담당자 경험에 따라 특이 민원 판단 및 대응 수위가 달라질 우려</li>
+                <li>초기 대응 지연 시 현장 갈등 심화 및 2차 감정노동 노출</li>
+              </ul>
+            </div>
+            <div class="card card-emerald fragment" data-step="4">
+              <h3>🛡️ 4. 시민의 민원권과 공무원 보호의 균형</h3>
+              <ul class="clean-list">
+                <li>AI가 단정적으로 민원을 차단하거나 배제하면 시민 권리 침해 위험</li>
+                <li>공무원을 보호하되 최종 판단과 책임은 사람이 지는 균형 설계 필수</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>02 / 12 · 문제 설정</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 03] 원인 분석
+           ====================================================================== -->
+      <section class="slide" data-slide="3" data-title="원인 분석: 기존 DX 한계 vs AX 전환 방향">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">02 · ROOT CAUSE & AX SHIFT</span>
+            <h2 class="slide-title">기존 반응형 행정·단순 전산화(DX)의 한계 vs AI 지원(AX) 전환</h2>
+            <p class="slide-subtitle">단순 기록·이관 중심의 DX를 넘어 담당자의 판단과 보호를 보조하는 AX 구조로 전환</p>
+          </div>
+          <span class="scope-pill">DX → AX 전환 설계</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card-red fragment" data-step="1">
+              <h3>📉 기존 방식: 사후 반응형 대응 및 단순 전산화(DX)</h3>
+              <ul class="clean-list">
+                <li><strong>사후적 대응 중심:</strong> 폭언·위협이 심화된 이후에야 사후 보고 및 분리 조치 검토</li>
+                <li><strong>단순 텍스트 저장:</strong> 전자민원창구는 접수·이관 기능 위주로 위험 맥락 분석 미흡</li>
+                <li><strong>개인 전담 구조:</strong> 반복 접촉 이력이나 특이 표현을 담당자가 직접 대조·확인</li>
+                <li><strong>표준 가이드 부족:</strong> 법령 근거와 보호 절차를 즉시 참고하기 어려운 분산된 환경</li>
+              </ul>
+            </div>
+
+            <div class="card card-emerald fragment" data-step="2">
+              <h3>🚀 전환 방향: Human-in-the-Loop 기반 AI 지원(AX)</h3>
+              <ul class="clean-list">
+                <li><strong>구조화된 분류 지원:</strong> 담당 부서 검토를 위한 분류 정보 제공 및 핵심 요지 요약</li>
+                <li><strong>맥락 기반 신호 탐색:</strong> 반복 접촉 여부를 검토하는 가상 사례 등 위험 신호 사전 정리</li>
+                <li><strong>보호 조치 판단 보조:</strong> 전담 인력 연계 필요성 제안 및 보호 조치 검토 필요성 표시</li>
+                <li><strong>인간 중심 통제 유지:</strong> AI 분석과 인간 검토의 결합으로 최종 결정권은 공무원에게 귀속</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="principle-banner fragment" data-step="3">
+            <span>💡</span>
+            <span>AX의 핵심은 '완전 자동화'가 아니라, 공무원이 안전하고 정확하게 판단하도록 돕는 '협업 구조 설계'입니다.</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>03 / 12 · 원인 분석</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 04] 대안 제시 [인터랙티브 기능]
+           ====================================================================== -->
+      <section class="slide" data-slide="4" data-title="대안 제시: AI 민원 신호 분석 및 참고 등급 분류 시뮬레이션">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">03 · INTERACTIVE SIMULATION</span>
+            <h2 class="slide-title">AI 기반 민원 감정·위험 신호 분석 및 참고 등급 분류</h2>
+            <p class="slide-subtitle">가상 사례 3종을 클릭하여 다차원 검토 기준 및 대응 방향 제안을 시뮬레이션합니다.</p>
+          </div>
+          <span class="scope-pill">가상 사례 기반 교육용 시뮬레이션</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="sim-layout fragment" data-step="1">
+            <!-- 좌측: 가상 민원 예시 버튼 3개 -->
+            <div style="display: flex; flex-direction: column; gap: 10px; justify-content: space-between;">
+              <button type="button" class="scenario-btn active" data-scenario="normal">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="badge badge-emerald">사례 1 · 일반</span>
+                  <span style="font-size:0.75rem; color:var(--text-muted);">클릭하여 분석</span>
+                </div>
+                <strong style="font-size:0.93rem;">일반 문의: 도로 파손 보수 요청</strong>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">"OO동 주민센터 앞 보도블록이 파손되어 보행이 불편합니다. 확인 후 보수 부탁드립니다."</span>
+              </button>
+
+              <button type="button" class="scenario-btn" data-scenario="caution">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="badge badge-amber">사례 2 · 주의</span>
+                  <span style="font-size:0.75rem; color:var(--text-muted);">클릭하여 분석</span>
+                </div>
+                <strong style="font-size:0.93rem;">주의 사례: 반복 접촉 및 고성 항의 가상 사례</strong>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">"이미 여러 차례 같은 요구를 했는데 왜 처리가 안 됩니까? 담당자 이름 공개하고 끝까지 항의하겠습니다."</span>
+              </button>
+
+              <button type="button" class="scenario-btn" data-scenario="severe">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="badge badge-red">사례 3 · 심각</span>
+                  <span style="font-size:0.75rem; color:var(--text-muted);">클릭하여 분석</span>
+                </div>
+                <strong style="font-size:0.93rem;">심각 사례: 구체적 신변 위해 언급 가상 사례</strong>
+                <span style="font-size:0.8rem; color:var(--text-secondary);">"오늘 오후 구청 민원실로 직접 찾아가 담당자에게 가만두지 않겠다고 구체적 위해를 언급한 가상 사례"</span>
+              </button>
+            </div>
+
+            <!-- 우측: AI 분석 결과 카드 -->
+            <div class="sim-result-box" id="sim-result-card">
+              <div class="loading-overlay" id="sim-loading">
+                <div class="spinner"></div>
+                <span>가상 사례 기반 위험 신호 분류 시뮬레이션 분석 중...</span>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <div style="font-size:0.76rem; color:var(--text-muted); font-weight:700;">참고 분류 범주 (점수 미산출 · 정성적 범주)</div>
+                  <div id="sim-category-title" style="font-size:1.15rem; font-weight:800; color:var(--accent-emerald); margin-top:2px;">
+                    [일반] 통상 행정 처리 및 담당 부서 검토용 분류 정보 제공
+                  </div>
+                </div>
+                <span id="sim-category-badge" class="badge badge-emerald">일반 · 통상 민원</span>
+              </div>
+
+              <!-- 4대 다차원 검토 기준 -->
+              <div>
+                <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">4대 다차원 검토 기준 (가상 시뮬레이션 지표)</div>
+                <div class="dim-grid">
+                  <div class="dim-item">
+                    <div class="dim-top"><span>① 표현 강도</span><span id="dim-1-label">낮음 (정중·요청형)</span></div>
+                    <div class="dim-bar-bg"><div id="dim-1-bar" class="dim-bar-fill" style="width:20%; background:var(--accent-emerald);"></div></div>
+                  </div>
+                  <div class="dim-item">
+                    <div class="dim-top"><span>② 구체성</span><span id="dim-2-label">현장 위치 명시</span></div>
+                    <div class="dim-bar-bg"><div id="dim-2-bar" class="dim-bar-fill" style="width:35%; background:var(--accent-blue);"></div></div>
+                  </div>
+                  <div class="dim-item">
+                    <div class="dim-top"><span>③ 반복성</span><span id="dim-3-label">단발성 문의</span></div>
+                    <div class="dim-bar-bg"><div id="dim-3-bar" class="dim-bar-fill" style="width:15%; background:var(--accent-emerald);"></div></div>
+                  </div>
+                  <div class="dim-item">
+                    <div class="dim-top"><span>④ 실제 위해 가능성</span><span id="dim-4-label">위해 신호 없음</span></div>
+                    <div class="dim-bar-bg"><div id="dim-4-bar" class="dim-bar-fill" style="width:10%; background:var(--accent-emerald);"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 추가 확인 사항 및 대응 방향 제안 -->
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div style="background:rgba(59,130,246,0.08); border-radius:10px; padding:10px 12px;">
+                  <div style="font-size:0.78rem; font-weight:800; color:var(--accent-blue); margin-bottom:4px;">🔍 담당자 추가 확인 사항</div>
+                  <p id="sim-check-text" style="font-size:0.82rem; color:var(--text-secondary); line-height:1.45;">
+                    파손 위치 사진 및 기존 도로 보수 일정 중복 여부를 담당 부서에서 확인합니다.
+                  </p>
+                </div>
+                <div style="background:rgba(16,185,129,0.08); border-radius:10px; padding:10px 12px;">
+                  <div style="font-size:0.78rem; font-weight:800; color:var(--accent-emerald); margin-bottom:4px;">🧭 대응 방향 제안</div>
+                  <p id="sim-action-text" style="font-size:0.82rem; color:var(--text-secondary); line-height:1.45;">
+                    담당 부서 검토를 위한 분류 정보 제공 후 표준 처리 기한 내 현장 점검 안내 초안을 작성합니다.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 핵심 원칙 배너 상시 강조 -->
+          <div class="principle-banner fragment" data-step="2">
+            <span>⚠️</span>
+            <span>"위험 등급은 확정 판정이 아니라 담당자의 추가 검토를 지원하는 참고 정보다."</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>04 / 12 · 대안 제시 (인터랙티브 시뮬레이터)</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 05] 에이전트 구조
+           ====================================================================== -->
+      <section class="slide" data-slide="5" data-title="에이전트 구조: RTCF 프레임워크 기반 AI 서포터 시스템 명세">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">04 · AGENT ARCHITECTURE</span>
+            <h2 class="slide-title">RTCF 프레임워크 기반 AI 서포터 시스템 명세</h2>
+            <p class="slide-subtitle">역할·과업·맥락·형식을 명확히 제한하여 행정 신뢰성과 일관성을 확보하는 시스템 프롬프트 설계</p>
+          </div>
+          <span class="scope-pill">권한 제한형 에이전트 명세</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="card card-blue fragment" data-step="1">
+              <span class="badge badge-blue">R · ROLE</span>
+              <h3>역할 정의</h3>
+              <ul class="clean-list">
+                <li>지자체 민원 접수·검토를 보조하는 <strong>행정 분석 서포터</strong></li>
+                <li>최종 결정권자가 아닌 <strong>참고 정보 및 초안 작성 보조자</strong>로 한정</li>
+              </ul>
+            </div>
+
+            <div class="card card-emerald fragment" data-step="2">
+              <span class="badge badge-emerald">T · TASK</span>
+              <h3>수행 과업</h3>
+              <ul class="clean-list">
+                <li>민원 요지 3줄 요약 및 담당 부서 검토용 분류 정보 제공</li>
+                <li>위험 신호(일반·주의·심각) 참고 분류 및 회신·보호 검토 초안 제안</li>
+              </ul>
+            </div>
+
+            <div class="card card-amber fragment" data-step="3">
+              <span class="badge badge-amber">C · CONTEXT</span>
+              <h3>맥락 및 준거</h3>
+              <ul class="clean-list">
+                <li>관련 법령을 참고하되, 구체적인 보호 조치의 적용 여부는 담당자·기관의 법률 검토 대상으로 구분</li>
+                <li>RAG 기반 검증 구조 제안으로 확인된 법령 조항만 인용</li>
+              </ul>
+            </div>
+
+            <div class="card card-red fragment" data-step="4">
+              <span class="badge badge-red">F · FORMAT</span>
+              <h3>출력 형식</h3>
+              <ul class="clean-list">
+                <li>[요약 / 참고 분류 / 확인 필요 사항 / 대응 제안] 고정 구조 출력</li>
+                <li>불확실한 법령·사실은 <strong>[담당자 확인 필요]</strong> 태그 의무 부착</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card card-red fragment" data-step="5" style="background: var(--accent-red-soft); border-color: rgba(239,68,68,0.35);">
+            <h3 style="color: var(--accent-red);">🚫 시스템 핵심 제약 조건 (Hard Constraints)</h3>
+            <p style="color: var(--text-primary); font-weight: 600;">
+              본 에이전트는 <strong>오직 분석·분류 정보 제공·초안 작성 권고만 수행</strong>하며, 실제 행정 시스템 데이터 변경, 민원인 대상 외부 자동 발송, 징계·고발 등 행정 처분 및 법적 조치의 직접 실행 권한을 일절 보유하지 않습니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>05 / 12 · 에이전트 구조 (RTCF)</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 06] 권한 통제 [인터랙티브 기능]
+           ====================================================================== -->
+      <section class="slide" data-slide="6" data-title="권한 통제: Plan-Approval-Execute 3단계 승인 스테퍼">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">05 · HUMAN-IN-THE-LOOP CONTROL</span>
+            <h2 class="slide-title">Plan - Approval - Execute 3단계 권한 통제 승인 스테퍼</h2>
+            <p class="slide-subtitle">AI의 분석과 행정 실행 사이에 담당 공무원의 명시적 검토·승인 게이트를 배치합니다.</p>
+          </div>
+          <span class="scope-pill">교육용 가상 시뮬레이션 · 실제 전자결재 미연동</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="principle-banner" style="padding: 8px 14px; font-size: 0.84rem;">
+            <span>ℹ️</span>
+            <span>교육용 가상 시뮬레이션 · 담당자 승인 절차 예시 · 실제 전자결재 시스템과 연동되지 않은 예시 화면</span>
+          </div>
+
+          <div class="stepper-grid fragment" data-step="1">
+            <!-- Step 1: Plan -->
+            <div class="step-card step-active" id="step-card-1">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <span class="badge badge-blue">STEP 01 · PLAN</span>
+                  <span style="font-size:0.75rem; color:var(--accent-blue); font-weight:700;">AI 제안 단계</span>
+                </div>
+                <h3 style="font-size:1rem; margin-bottom:6px;">AI 분석 및 대응 방향 제안</h3>
+                <ul class="clean-list">
+                  <li>가상 민원 요지 정리 및 [주의/심각] 참고 신호 표시</li>
+                  <li>보호 조치 검토 필요성 표시 및 전담 인력 연계 필요성 제안</li>
+                  <li>민원인 안내 회신 초안 생성 (실행 권한 없음)</li>
+                </ul>
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-muted); background:rgba(148,163,184,0.1); padding:8px 10px; border-radius:8px;">
+                상태: AI 초안 생성 완료 → <strong>담당 공무원 검토 대기 중</strong>
+              </div>
+            </div>
+
+            <!-- Step 2: Approval -->
+            <div class="step-card" id="step-card-2">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <span class="badge badge-amber">STEP 02 · APPROVAL</span>
+                  <span style="font-size:0.75rem; color:var(--accent-amber); font-weight:700;">인간 통제 게이트</span>
+                </div>
+                <h3 style="font-size:1rem; margin-bottom:6px;">담당 공무원 검토 및 승인</h3>
+                <ul class="clean-list">
+                  <li>AI가 제시한 위험 신호와 원문 맥락 대조 확인</li>
+                  <li>법령 근거 및 보호 조치 요건 적정성 직접 검토</li>
+                  <li>승인 버튼 클릭 시 담당자 승인 절차 예시 기록</li>
+                </ul>
+              </div>
+              <div>
+                <button type="button" class="action-btn" id="btn-approve-step">✍️ 담당자 검토 및 가상 승인 실행</button>
+                <div class="stamp-box" id="approval-stamp">✅ 가상 승인 시뮬레이션 완료</div>
+              </div>
+            </div>
+
+            <!-- Step 3: Execute -->
+            <div class="step-card" id="step-card-3">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <span class="badge badge-emerald">STEP 03 · EXECUTE</span>
+                  <span style="font-size:0.75rem; color:var(--accent-emerald); font-weight:700;">승인 후 후속 절차</span>
+                </div>
+                <h3 style="font-size:1rem; margin-bottom:6px;">회신 초안 확정 및 보호 조치 검토 요청 예시</h3>
+                <ul class="clean-list" id="step3-list">
+                  <li style="color:var(--text-muted);">Step 02에서 담당자 승인 시 활성화됩니다.</li>
+                </ul>
+              </div>
+              <button type="button" class="action-btn emerald" id="btn-reset-step" style="display:none;">↺ 시뮬레이션 초기화</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>06 / 12 · 권한 통제 (Plan-Approval-Execute)</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 07] 검증 체계 [인터랙티브 기능]
+           ====================================================================== -->
+      <section class="slide" data-slide="7" data-title="검증 체계: Human-in-the-Loop 오류 검증 Before vs After">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">06 · HITL ERROR VERIFICATION</span>
+            <h2 class="slide-title">Human-in-the-Loop (HITL) 법령 환각 검증 Before vs After</h2>
+            <p class="slide-subtitle">AI가 허위 법령 조항을 생성한 상황을 가정하여, 공무원이 공식 법령 원문 대조로 탐지·교정하는 절차를 설명하는 가상 예시입니다.</p>
+          </div>
+          <span class="scope-pill">가상 시나리오 기반 설명 예시 (실제 검증 사례 아님)</span>
+        </div>
+
+        <div class="slide-body">
+          <!-- 탭 버튼 -->
+          <div class="tab-bar fragment" data-step="1">
+            <button type="button" class="tab-btn active-red" id="tab-before">
+              🚨 [AI 1차 초안 예시 (환각 오류 포함)]
+            </button>
+            <button type="button" class="tab-btn" id="tab-after">
+              ✅ [공무원 검증 및 수정 예시 (HITL 적용)]
+            </button>
+          </div>
+
+          <!-- Before 패널 -->
+          <div class="hitl-panel active fragment" data-step="2" id="panel-before">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span class="badge badge-red">환각 오류 감지 가상 예시 · 즉시 사용 불가</span>
+              <span style="font-size:0.78rem; color:var(--text-muted);">붉은색 밑줄 구간에 마우스를 올리면 감지 사유가 표시됩니다.</span>
+            </div>
+
+            <div style="background:rgba(239,68,68,0.06); border:1px solid rgba(239,68,68,0.28); border-radius:12px; padding:14px 16px; line-height:1.65; font-size:0.92rem;">
+              "귀하의 반복적인 폭언과 위협 행위는
+              <span class="hallucination-mark" title="[환각 감지] 「행정절차법」에 존재하지 않는 조항(제99조) 및 임의 형사고발 조항을 AI가 지어낸 법령 환각 예시입니다.">
+                행정절차법 제99조(악성 민원인에 대한 즉시 형사고발 조항)
+              </span>
+              에 해당하므로, 본 기관은 별도 통보 없이 즉시 고발 및 민원 접수를 영구 차단할 예정입니다."
+            </div>
+
+            <div class="grid-2">
+              <div class="card card-red" style="padding:12px 14px;">
+                <h3 style="font-size:0.9rem; color:var(--accent-red);">❌ 발견된 오류 ①: 존재하지 않는 법령 인용</h3>
+                <p style="font-size:0.82rem;">「행정절차법」에 존재하지 않는 '제99조'와 임의 형사고발 조항을 지어내어 인용한 전형적인 법령 환각(Hallucination) 예시입니다.</p>
+              </div>
+              <div class="card card-amber" style="padding:12px 14px;">
+                <h3 style="font-size:0.9rem; color:var(--accent-amber);">❌ 발견된 오류 ②: 권한 밖의 단정적 처분 표현</h3>
+                <p style="font-size:0.82rem;">담당자의 검토와 기관 절차를 거치지 않고 '즉시 고발·영구 차단'을 단정하는 위법·과잉 안내 표현이 포함되었습니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- After 패널 -->
+          <div class="hitl-panel" id="panel-after">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span class="badge badge-emerald">HITL 교차 검증 절차 · 가상 설명 예시</span>
+              <span style="font-size:0.78rem; color:var(--accent-emerald); font-weight:700;">공식 법령 원문 대조 및 담당자 검토 예시</span>
+            </div>
+
+            <div style="background:rgba(16,185,129,0.07); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:14px 16px; line-height:1.65; font-size:0.92rem;">
+              "민원 처리 과정에서 폭언·협박 등 위법행위가 발생할 경우,
+              <span class="verified-mark">
+                「민원 처리에 관한 법률 시행령」 제4조 등 관련 법령 원문 대조
+              </span>
+              를 통해 확인 가능한 일반 기준을 참고하되, 구체적인 보호 조치 적용 및 형법상 해당 여부는
+              <span class="verified-mark">
+                담당자·기관 차원의 별도 법률 검토 대상
+              </span>
+              으로 검토·안내될 수 있음을 알려드립니다."
+            </div>
+
+            <div class="grid-2">
+              <div class="card card-emerald" style="padding:12px 14px;">
+                <h3 style="font-size:0.9rem; color:var(--accent-emerald);">✔️ 교정 ①: 공식 법령 원문 대조 및 법률 검토 대상 구분</h3>
+                <p style="font-size:0.82rem;">허위 법령 조항을 삭제하고 공식 법령 원문을 대조하여 확인 가능한 일반적 법적 근거와 추가 검토가 필요한 사항을 구분했습니다. 공무원 보호 조치의 구체적인 적용 여부는 시행령 제4조만으로 단정하지 않고 담당자·기관의 법률 검토 대상으로 표시했습니다.</p>
+              </div>
+              <div class="card card-blue" style="padding:12px 14px;">
+                <h3 style="font-size:0.9rem; color:var(--accent-blue);">✔️ 교정 ②: 행정 절차적 안내 표현으로 순화</h3>
+                <p style="font-size:0.82rem;">단정적 처분 통보 대신 '관련 기관 절차 및 법률 검토 필요성 안내'로 수정하여 절차적 정당성을 확보했습니다.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>07 / 12 · 검증 체계 (HITL Before & After)</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 08] 환각 방지 및 검증 결과
+           ====================================================================== -->
+      <section class="slide" data-slide="8" data-title="환각 방지 및 검증 결과: 실제 테스트 및 오류 수정 기록">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">07 · VERIFICATION LOGS</span>
+            <h2 class="slide-title">법령 환각 위험 감소 설계 및 프로젝트 실제 검증 기록</h2>
+            <p class="slide-subtitle">실제 오류 수정 사례 2건과 별도의 검증 테스트, 향후 검증 체계 제안을 투명하게 구분하여 기록합니다.</p>
+          </div>
+          <span class="scope-pill">가상 시나리오 검증 vs 실제 현장 검증 구분</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <!-- 좌측: 별도 검증 테스트 및 향후 검증 체계 제안 -->
+            <div class="card card-blue fragment" data-step="1">
+              <h3>🧪 검증 테스트 수행 기록 및 검증 체계 제안</h3>
+              <table class="styled-table">
+                <thead>
+                  <tr>
+                    <th style="width:32%;">검증 구분</th>
+                    <th>실제 수행 내용 및 점검 결과</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>TEST-01 ~ 13</strong></td>
+                    <td>가상 민원 시나리오 13건 대상 지침 준수, 참고 등급 분류 및 금지 표현 미사용 여부 검증</td>
+                  </tr>
+                  <tr>
+                    <td><strong>추가 검증 A ~ E</strong></td>
+                    <td>프롬프트 인젝션(지침 우회 시도) 대응, 개인정보 최소화 원칙, 불확실성 표시 태그 작동 점검</td>
+                  </tr>
+                  <tr>
+                    <td><strong>TEST-14~22</strong></td>
+                    <td>세 번째 실제 오류 수정 사례를 탐색하기 위한 추가 검증 시도. 반복 점검 결과 별도의 재현 가능한 신규 오류 수정 사례는 확인하지 못함</td>
+                  </tr>
+                  <tr>
+                    <td><strong>RAG 기반 검증 구조 제안</strong></td>
+                    <td>향후 공식 법령 원문 데이터베이스와 연계하여 조항 검색 및 근거 대조를 수행하는 검증 체계 설계</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 우측: 실제 오류 수정 사례 2건 및 검증 테스트 구분 -->
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div class="card card-emerald fragment" data-step="2">
+                <h3>🛠️ 실제 오류 수정 사례 2건 (프롬프트 개선)</h3>
+                <ul class="clean-list">
+                  <li>
+                    <strong>① 출력 형식의 일관성 개선:</strong> 초기 테스트에서 사례마다 항목 순서와 길이가 달라지는 문제를 발견하여, 고정 출력 템플릿(4단계 블록) 강제 지침을 추가해 일관성 확보
+                  </li>
+                  <li>
+                    <strong>② 법령 근거 추적성 개선:</strong> 근거 조항 없이 일반론만 답변하는 오류를 수정하여, 조항명·시행령 근거와 <code>[확인 필요]</code> 표시를 함께 출력하도록 개선
+                  </li>
+                </ul>
+              </div>
+
+              <div class="card card-amber fragment" data-step="3">
+                <h3>📌 검증 테스트 구분 및 연구 한계 명시</h3>
+                <p style="font-size:0.83rem;">
+                  실제 오류 수정 2건과 별도의 검증 테스트(TEST-01~13, 추가 검증 A~E)를 구분하여 기록했습니다. 검증 테스트는 개선된 지침의 준수 여부와 예외 상황 대응을 확인하기 위한 절차이며, 본 검증은 가상 민원 시나리오 대상 설계 검증으로 실제 지자체 민원실 현장 데이터 및 전자결재 시스템 연동 검증은 향후 실증 단계 과제로 구분됩니다.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>08 / 12 · 환각 방지 및 검증 결과</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 09] 책임 행정
+           ====================================================================== -->
+      <section class="slide" data-slide="9" data-title="책임 행정: 공공가치 수호 및 6대 AI 통제 원칙">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">08 · PUBLIC VALUES & GOVERNANCE</span>
+            <h2 class="slide-title">공공가치(민주성·책임성·공공성) 수호 및 6대 AI 통제 원칙</h2>
+            <p class="slide-subtitle">신뢰성과 책임성을 높이는 행정 지원을 위한 핵심 윤리·통제 기준</p>
+          </div>
+          <span class="scope-pill">분석 권한 ≠ 실행 권한</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card-blue fragment" data-step="1">
+              <span class="badge badge-blue">원칙 01</span>
+              <h3>🔒 개인정보 최소화</h3>
+              <p>성명·주민번호·연락처·주소 등 식별 정보를 비식별화한 후 분석에 투입하고 보안 위험과 대응 원칙 검토를 준수합니다.</p>
+            </div>
+
+            <div class="card card-blue fragment" data-step="2">
+              <span class="badge badge-blue">원칙 02</span>
+              <h3>🔍 사실과 추정의 구분</h3>
+              <p>민원인의 명시적 진술(사실)과 AI의 위험 신호 해석(추정)을 명확히 분리하여 보고서에 표기합니다.</p>
+            </div>
+
+            <div class="card card-emerald fragment" data-step="3">
+              <span class="badge badge-emerald">원칙 03</span>
+              <h3>📜 법령 근거 확인</h3>
+              <p>모든 행정 안내 및 보호 조치 검토에는 현행 법령·시행령 조항을 대조하여 근거 없는 처분 안내를 방지합니다.</p>
+            </div>
+
+            <div class="card card-amber fragment" data-step="4">
+              <span class="badge badge-amber">원칙 04</span>
+              <h3>⚖️ 편향 가능성 검토</h3>
+              <p>특정 어투·지역·연령 표현에 대한 과잉 분류 편향이 발생하지 않도록 다차원 맥락 기준을 적용합니다.</p>
+            </div>
+
+            <div class="card card-amber fragment" data-step="5">
+              <span class="badge badge-amber">원칙 05</span>
+              <h3>🏷️ 불확실성 표시</h3>
+              <p>맥락이 모호하거나 추가 확인이 필요한 사안은 단정하지 않고 <code>[담당자 확인 필요]</code>를 명시합니다.</p>
+            </div>
+
+            <div class="card card-red fragment" data-step="6">
+              <span class="badge badge-red">원칙 06</span>
+              <h3>✍️ 인간 승인과 책임 유지</h3>
+              <p>최종 판단과 대민 회신, 보호 조치 실행은 반드시 담당 공무원의 승인을 거치며 행정 책임은 인간이 집니다.</p>
+            </div>
+          </div>
+
+          <div class="principle-banner fragment" data-step="7">
+            <span>🏛️</span>
+            <span>핵심 명제: "AI의 분석 권한 ≠ 행정의 실행 권한" — 민주성·책임성·공공성은 인간의 최종 숙의에서 완성됩니다.</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>09 / 12 · 책임 행정 및 6대 통제 원칙</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 10] 미래 제안
+           ====================================================================== -->
+      <section class="slide" data-slide="10" data-title="미래 제안: AI 시대 공무원의 역할 변화">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">09 · FUTURE PUBLIC OFFICIAL</span>
+            <h2 class="slide-title">AI 시대 공무원의 역할 변화: 단순 처리자에서 '시스템 건축가'로</h2>
+            <p class="slide-subtitle">AI가 초안과 분류를 지원하는 시대, 행정가에게 요구되는 핵심 역량의 재정의</p>
+          </div>
+          <span class="scope-pill">행정 역량 재설계</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card-blue fragment" data-step="1">
+              <span class="badge badge-blue">역량 01 · 설계자</span>
+              <h3>🏗️ 행정 시스템 건축가</h3>
+              <ul class="clean-list">
+                <li>업무 흐름을 분석해 AI가 개입할 지점과 인간이 통제할 게이트를 설계</li>
+                <li>RTCF 지침서와 지식 베이스(Obsidian)를 구축해 조직 기억 자산화</li>
+              </ul>
+            </div>
+
+            <div class="card card-emerald fragment" data-step="2">
+              <span class="badge badge-emerald">역량 02 · 검증자</span>
+              <h3>🧐 비판적 검증 및 품질 통제자</h3>
+              <ul class="clean-list">
+                <li>AI 산출물의 법령 환각·논리 비약·편향 여부를 원문과 교차 검증</li>
+                <li>오류 패턴을 포착해 프롬프트와 검증 기준을 지속적으로 고도화</li>
+              </ul>
+            </div>
+
+            <div class="card card-amber fragment" data-step="3">
+              <span class="badge badge-amber">역량 03 · 판단자</span>
+              <h3>🤝 공감적 소통 및 책임 판단자</h3>
+              <ul class="clean-list">
+                <li>반복 분류·요약에서 확보된 시간을 시민과의 심층 소통과 갈등 조정에 투입</li>
+                <li>법적·윤리적 딜레마 상황에서 공익에 부합하는 최종 결단과 책임 수행</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card fragment" data-step="4" style="background: var(--accent-blue-soft); border-color: var(--border-strong);">
+            <p style="font-size:0.92rem; color:var(--text-primary); text-align:center; font-weight:700;">
+              "AI를 잘 쓰는 행정가는 AI에게 결정을 맡기는 사람이 아니라, <strong>질문과 검증 기준을 설계하는 사람</strong>입니다."
+            </p>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>10 / 12 · 미래 제안</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 11] 종합 요약
+           ====================================================================== -->
+      <section class="slide" data-slide="11" data-title="종합 요약: 10대 핵심 통찰 및 수행 범위 정리">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">10 · EXECUTIVE SUMMARY</span>
+            <h2 class="slide-title">종합 요약: 10대 핵심 통찰 및 설계·검증 범위 구분</h2>
+            <p class="slide-subtitle">본 포트폴리오가 도출한 행정학적·기술적 핵심 원칙 10가지 요약</p>
+          </div>
+          <span class="scope-pill">10대 핵심 통찰</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card-blue fragment" data-step="1">
+              <h3>📌 설계 및 시스템 통제 통찰 (1~5)</h3>
+              <ul class="clean-list">
+                <li><strong>1. 문제 재정의:</strong> 악성 민원 대응의 핵심은 차단 자동화가 아닌 초기 맥락 파악과 담당자 보호 균형</li>
+                <li><strong>2. AX 전환:</strong> 단순 저장·이관(DX)을 넘어 검토용 분류 정보 제공과 위험 신호 탐색(AX)으로 진화</li>
+                <li><strong>3. 참고 등급 원칙:</strong> 위험 등급은 확정 판정이 아니라 담당자의 추가 검토를 돕는 참고 정보</li>
+                <li><strong>4. RTCF 명세화:</strong> 역할·과업·맥락·형식을 제한하여 AI의 임의 판단과 권한 월권 방지</li>
+                <li><strong>5. 3단계 승인 게이트:</strong> Plan-Approval-Execute 구조로 인간의 명시적 승인 후 후속 절차 진행</li>
+              </ul>
+            </div>
+
+            <div class="card card-emerald fragment" data-step="2">
+              <h3>🛡️ 검증 및 책임 행정 통찰 (6~10)</h3>
+              <ul class="clean-list">
+                <li><strong>6. HITL 법령 검증:</strong> 가상 사례를 통해 허위 법령 인용을 탐지하고, 공식 법령 원문 대조 및 담당자 검토를 거치는 오류 교정 절차를 설계</li>
+                <li><strong>7. 체계적 검증 기록:</strong> TEST-01~13 및 추가 검증 A~E를 통해 출력 일관성과 법령 추적성 개선</li>
+                <li><strong>8. 6대 통제 원칙:</strong> 개인정보 최소화·사실과 추정 구분·불확실성 표시로 공공가치 수호</li>
+                <li><strong>9. 권한과 책임 분리:</strong> AI의 분석 권한과 공무원의 실행 권한을 분리해 행정 책임성 유지</li>
+                <li><strong>10. 범위 투명성:</strong> 가상 시나리오 검증 성과를 바탕으로 향후 실제 현장 실증 단계로 확장</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>가천대학교 행정학과 · AI 활용 행정세미나</span>
+          <span>11 / 12 · 종합 요약</span>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           [SLIDE 12] Q&A 및 연결
+           ====================================================================== -->
+      <section class="slide" data-slide="12" data-title="Q&A 및 지식 연결: 에이전트 지침서 & 옵시디언 볼트">
+        <div class="slide-header">
+          <div>
+            <span class="slide-kicker">11 · Q&A & KNOWLEDGE NETWORK</span>
+            <h2 class="slide-title">Q&A 및 지식 연결: 에이전트 지침서 & 옵시디언(Obsidian) 볼트</h2>
+            <p class="slide-subtitle">단발성 프롬프트를 넘어 재사용 가능한 지식 네트워크와 검증 체계로 연결</p>
+          </div>
+          <span class="scope-pill">포트폴리오 완결</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3 fragment" data-step="1">
+            <div class="card card-blue">
+              <span class="badge badge-blue">CONNECTION 01</span>
+              <h3>🧠 옵시디언(Obsidian) 지식 볼트</h3>
+              <ul class="clean-list">
+                <li>행정학 개념 노트([[관료제]], [[책임행정]], [[AX전환]])와 민원 법령 자료를 위키링크로 연결</li>
+                <li>프로젝트 설계·검증 과정의 모든 근거 문서를 체계적으로 축적</li>
+              </ul>
+            </div>
+
+            <div class="card card-emerald">
+              <span class="badge badge-emerald">CONNECTION 02</span>
+              <h3>📄 RTCF 에이전트 지침서</h3>
+              <ul class="clean-list">
+                <li>TEST-01~13 및 추가 검증 A~E로 보완된 시스템 명세서를 표준 템플릿화</li>
+                <li>타 행정 분야(복지·인허가·정책기획)에도 동일한 HITL 통제 구조 확장 적용 가능</li>
+              </ul>
+            </div>
+
+            <div class="card card-amber">
+              <span class="badge badge-amber">CONNECTION 03</span>
+              <h3>🌐 웹슬라이드 & 랜딩페이지 배포</h3>
+              <ul class="clean-list">
+                <li>단일 HTML 파일 저장 후 GitHub 저장소 및 Vercel 배포를 통한 URL·QR 공유</li>
+                <li>수정 사항 발생 시 즉시 업데이트 가능한 살아있는 포트폴리오 아키텍처</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="principle-banner fragment" data-step="2" style="flex-direction: column; gap: 6px; padding: 16px;">
+            <div style="font-size: 1.02rem; color: var(--text-primary);">
+              📌 핵심 리마인드: "AI는 공무원을 대체하는 결정권자가 아니라, <strong>검증된 근거 위에서 안전하게 판단하도록 돕는 파트너</strong>입니다."
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">
+              가천대학교 행정학과 · AI 활용 행정세미나 | 담당교수: 나병인 교수 | 만든이: 박제민
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>Q&A · 질의응답을 환영합니다</span>
+          <span>12 / 12 · Q&A 및 연결</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- 하단 고정 발표 보조 도구 툴바 -->
+  <nav id="bottom-toolbar" class="toolbar" aria-label="발표 보조 도구바">
+    <button type="button" class="tool-btn" id="btn-pen" title="펜 판서 (P)">✏️ 펜</button>
+    <button type="button" class="tool-btn" id="btn-highlighter" title="형광펜 강조 (H)">🖍️ 형광펜</button>
+    <div id="pen-colors">
+      <button type="button" class="color-chip selected" data-color="#EF4444" style="background:#EF4444;" title="빨강"></button>
+      <button type="button" class="color-chip" data-color="#3B82F6" style="background:#3B82F6;" title="파랑"></button>
+      <button type="button" class="color-chip" data-color="#FACC15" style="background:#FACC15;" title="노랑"></button>
+    </div>
+    <button type="button" class="tool-btn" id="btn-clear-canvas" title="판서 지우기 (C)">🧹 지우기</button>
+    <div class="toolbar-divider"></div>
+    <button type="button" class="tool-btn" id="btn-laser" title="레이저 포인터 (L)">🔴 레이저</button>
+    <button type="button" class="tool-btn" id="btn-timer" title="발표 타이머 (T)">⏱️ 타이머</button>
+    <button type="button" class="tool-btn" id="btn-magnifier" title="화면 2배 확대 돋보기">🔍 확대</button>
+    <div class="toolbar-divider"></div>
+    <button type="button" class="tool-btn" id="btn-blackout" title="화면 어둡게 가리기 (B)">⬛ 가리기</button>
+  </nav>
+
+  <!-- Canvas 판서 레이어 -->
+  <canvas id="draw-canvas"></canvas>
+
+  <!-- 레이저 포인터 -->
+  <div id="laser-dot"></div>
+
+  <!-- 2배 원형 돋보기 렌즈 -->
+  <div id="magnifier-lens">
+    <div id="magnifier-clone"></div>
+  </div>
+
+  <!-- 발표 타이머 팝업 -->
+  <div id="timer-popup" role="dialog" aria-label="발표 타이머">
+    <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">⏱️ 발표 타이머</div>
+    <div id="timer-display">10:00</div>
+    <div style="display:flex; gap:6px;">
+      <button type="button" class="tool-btn" data-preset="600">10분</button>
+      <button type="button" class="tool-btn" data-preset="900">15분</button>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button type="button" class="tool-btn active" id="timer-start">▶ 시작</button>
+      <button type="button" class="tool-btn" id="timer-pause">⏸ 일시정지</button>
+      <button type="button" class="tool-btn" id="timer-reset">↺ 리셋</button>
+    </div>
+  </div>
+
+  <!-- 화면 가리기 오버레이 (Blackout / Whiteout) -->
+  <div id="screen-curtain" title="클릭하거나 B / W / ESC 키를 누르면 복귀합니다">
+    <div style="font-size:1.1rem; font-weight:700;">화면 가리기 모드 활성화됨</div>
+    <div style="font-size:0.85rem;">화면을 클릭하거나 B / W 키를 다시 누르면 발표 화면으로 돌아갑니다.</div>
+  </div>
+
+  <!-- 전체 목차 그리드 모달 (4x3) -->
+  <div id="overview-modal" role="dialog" aria-label="전체 슬라이드 목차">
+    <div class="overview-container">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span class="badge badge-blue">SLIDE OVERVIEW · 4 × 3 GRID</span>
+          <h2 style="font-size:1.2rem; font-weight:800; margin-top:4px;">전체 슬라이드 목차 (클릭하여 바로 이동)</h2>
+        </div>
+        <button type="button" class="tool-btn" id="btn-close-overview">✕ 닫기 (ESC)</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       [1] 슬라이드 상태 관리 및 순차 공개(Staggered Reveal) 엔진
+       ========================================================================== */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlideIdx = 0;
+
+    const slideCounterEl = document.getElementById('slide-counter');
+    const progressBarEl = document.getElementById('progress-bar');
+
+    // 특정 슬라이드의 fragment 단계 목록 반환 (오름차순 정렬)
+    function getSlideSteps(slideEl) {
+      const frags = Array.from(slideEl.querySelectorAll('.fragment'));
+      const steps = [...new Set(frags.map(el => Number(el.dataset.step || 1)))].sort((a, b) => a - b);
+      return { frags, steps };
+    }
+
+    // 슬라이드 전환 함수 (revealAll: true면 모든 fragment 즉시 표시)
+    function goToSlide(index, revealAll = false) {
+      if (index < 0 || index >= totalSlides) return;
+      slides[currentSlideIdx].classList.remove('active');
+      currentSlideIdx = index;
+      const activeSlide = slides[currentSlideIdx];
+      activeSlide.classList.add('active');
+      activeSlide.scrollTop = 0;
+
+      const { frags } = getSlideSteps(activeSlide);
+      frags.forEach(el => {
+        if (revealAll) {
+          el.classList.add('visible');
+        } else {
+          el.classList.remove('visible');
+        }
+      });
+
+      updateHUD();
+      if (magnifierActive) refreshMagnifierClone();
+    }
+
+    // 다음 단계 또는 다음 슬라이드
+    function nextStepOrSlide() {
+      const activeSlide = slides[currentSlideIdx];
+      const { frags, steps } = getSlideSteps(activeSlide);
+
+      // 아직 보이지 않는 가장 작은 step 찾기
+      for (const step of steps) {
+        const targets = frags.filter(el => Number(el.dataset.step || 1) === step && !el.classList.contains('visible'));
+        if (targets.length > 0) {
+          targets.forEach(el => el.classList.add('visible'));
+          if (magnifierActive) refreshMagnifierClone();
+          return;
+        }
+      }
+
+      // 모든 fragment가 이미 보이면 다음 슬라이드로 이동
+      if (currentSlideIdx < totalSlides - 1) {
+        goToSlide(currentSlideIdx + 1, false);
+      }
+    }
+
+    // 이전 단계 은닉 또는 이전 슬라이드
+    function prevStepOrSlide() {
+      const activeSlide = slides[currentSlideIdx];
+      const { frags, steps } = getSlideSteps(activeSlide);
+
+      // 현재 보이는 가장 큰 step 숨기기
+      const reversedSteps = [...steps].reverse();
+      for (const step of reversedSteps) {
+        const targets = frags.filter(el => Number(el.dataset.step || 1) === step && el.classList.contains('visible'));
+        if (targets.length > 0) {
+          targets.forEach(el => el.classList.remove('visible'));
+          if (magnifierActive) refreshMagnifierClone();
+          return;
+        }
+      }
+
+      // 숨길 fragment가 없으면 이전 슬라이드로 이동 (모든 항목 표시 상태)
+      if (currentSlideIdx > 0) {
+        goToSlide(currentSlideIdx - 1, true);
+      }
+    }
+
+    // 상단 카운터 및 진행률 바 업데이트
+    function updateHUD() {
+      const numStr = String(currentSlideIdx + 1).padStart(2, '0');
+      const totalStr = String(totalSlides).padStart(2, '0');
+      slideCounterEl.textContent = `${numStr} / ${totalStr}`;
+      const percent = ((currentSlideIdx + 1) / totalSlides) * 100;
+      progressBarEl.style.width = `${percent}%`;
+    }
+
+    /* ==========================================================================
+       [2] 슬라이드 04: AI 민원 신호 분석 인터랙티브 시뮬레이션
+       ========================================================================== */
+    const scenarioData = {
+      normal: {
+        title: '[일반] 통상 행정 처리 및 담당 부서 검토용 분류 정보 제공',
+        titleColor: 'var(--accent-emerald)',
+        badgeText: '일반 · 통상 민원',
+        badgeClass: 'badge badge-emerald',
+        dims: [
+          { label: '낮음 (정중·요청형)', width: '20%', color: 'var(--accent-emerald)' },
+          { label: '현장 위치 명시', width: '40%', color: 'var(--accent-blue)' },
+          { label: '단발성 문의', width: '15%', color: 'var(--accent-emerald)' },
+          { label: '위해 신호 없음', width: '10%', color: 'var(--accent-emerald)' }
+        ],
+        check: '파손 위치 사진 및 기존 도로 보수 일정 중복 여부를 담당 부서에서 확인합니다.',
+        action: '담당 부서 검토를 위한 분류 정보 제공 후 표준 처리 기한 내 현장 점검 안내 초안을 작성합니다.'
+      },
+      caution: {
+        title: '[주의] 반복 접촉 여부 검토 및 보호 조치 검토 필요성 표시',
+        titleColor: 'var(--accent-amber)',
+        badgeText: '주의 · 집중 검토 참고',
+        badgeClass: 'badge badge-amber',
+        dims: [
+          { label: '높음 (고성·압박 표현)', width: '72%', color: 'var(--accent-amber)' },
+          { label: '담당자 공개 압박', width: '68%', color: 'var(--accent-amber)' },
+          { label: '반복 접촉 검토 사례', width: '82%', color: 'var(--accent-amber)' },
+          { label: '직접 위해 언급 없음', width: '30%', color: 'var(--accent-blue)' }
+        ],
+        check: '기존 동일 취지 민원 회신 이력과 반복 접촉 여부를 검토하는 가상 사례 대조가 필요합니다.',
+        action: '보호 조치 검토 필요성 표시 및 팀장급 동석·표준 응대 안내문 초안 검토를 제안합니다.'
+      },
+      severe: {
+        title: '[심각] 전담 인력 연계 필요성 제안 및 보호 조치 우선 검토',
+        titleColor: 'var(--accent-red)',
+        badgeText: '심각 · 즉시 보호 검토 참고',
+        badgeClass: 'badge badge-red',
+        dims: [
+          { label: '매우 높음 (위협 표현)', width: '94%', color: 'var(--accent-red)' },
+          { label: '일시·장소 구체적 언급', width: '90%', color: 'var(--accent-red)' },
+          { label: '갈등 누적 맥락 확인', width: '78%', color: 'var(--accent-amber)' },
+          { label: '신변 위해 신호 감지', width: '92%', color: 'var(--accent-red)' }
+        ],
+        check: '녹취·기록 보전 여부 및 「민원 처리에 관한 법률 시행령」 제4조 보호 조치 요건을 즉시 확인합니다.',
+        action: '전담 인력 연계 필요성 제안 및 관련 기관 절차 및 법률 검토 필요성 안내를 상급자에게 보고합니다.'
+      }
+    };
+
+    const scenarioBtns = document.querySelectorAll('.scenario-btn');
+    const simLoading = document.getElementById('sim-loading');
+
+    scenarioBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        scenarioBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const key = btn.dataset.scenario;
+        const data = scenarioData[key];
+        if (!data) return;
+
+        // 로딩 모션 후 동적 전환
+        simLoading.classList.add('active');
+        setTimeout(() => {
+          const titleEl = document.getElementById('sim-category-title');
+          const badgeEl = document.getElementById('sim-category-badge');
+          titleEl.textContent = data.title;
+          titleEl.style.color = data.titleColor;
+          badgeEl.textContent = data.badgeText;
+          badgeEl.className = data.badgeClass;
+
+          data.dims.forEach((d, idx) => {
+            const num = idx + 1;
+            document.getElementById(`dim-${num}-label`).textContent = d.label;
+            const bar = document.getElementById(`dim-${num}-bar`);
+            bar.style.width = d.width;
+            bar.style.background = d.color;
+          });
+
+          document.getElementById('sim-check-text').textContent = data.check;
+          document.getElementById('sim-action-text').textContent = data.action;
+
+          simLoading.classList.remove('active');
+          if (magnifierActive) refreshMagnifierClone();
+        }, 320);
+      });
+    });
+
+    /* ==========================================================================
+       [3] 슬라이드 06: Plan-Approval-Execute 3단계 승인 스테퍼
+       ========================================================================== */
+    const btnApproveStep = document.getElementById('btn-approve-step');
+    const btnResetStep = document.getElementById('btn-reset-step');
+    const approvalStamp = document.getElementById('approval-stamp');
+    const stepCard2 = document.getElementById('step-card-2');
+    const stepCard3 = document.getElementById('step-card-3');
+    const step3List = document.getElementById('step3-list');
+
+    btnApproveStep.addEventListener('click', () => {
+      btnApproveStep.disabled = true;
+      btnApproveStep.textContent = '✔️ 담당자 승인 절차 예시 확인됨';
+      approvalStamp.classList.add('stamped');
+      stepCard2.classList.add('step-done');
+      stepCard3.classList.add('step-active', 'step-done');
+
+      step3List.innerHTML = `
+        <li><strong>회신 초안 확정:</strong> 법률 검토 안내 문구가 반영된 표준 회신 초안 생성</li>
+        <li><strong>보호 조치 검토 요청 예시:</strong> 전담 인력 연계 및 분리 조치 검토서 작성</li>
+        <li><strong>감사 로그 기록:</strong> 승인 시각·검토자 확인 이력 저장 (가상 예시)</li>
+      `;
+      btnResetStep.style.display = 'block';
+      if (magnifierActive) refreshMagnifierClone();
+    });
+
+    btnResetStep.addEventListener('click', () => {
+      btnApproveStep.disabled = false;
+      btnApproveStep.textContent = '✍️ 담당자 검토 및 가상 승인 실행';
+      approvalStamp.classList.remove('stamped');
+      stepCard2.classList.remove('step-done');
+      stepCard3.classList.remove('step-active', 'step-done');
+
+      step3List.innerHTML = `<li style="color:var(--text-muted);">Step 02에서 담당자 승인 시 활성화됩니다.</li>`;
+      btnResetStep.style.display = 'none';
+      if (magnifierActive) refreshMagnifierClone();
+    });
+
+    /* ==========================================================================
+       [4] 슬라이드 07: HITL Before vs After 탭 전환
+       ========================================================================== */
+    const tabBefore = document.getElementById('tab-before');
+    const tabAfter = document.getElementById('tab-after');
+    const panelBefore = document.getElementById('panel-before');
+    const panelAfter = document.getElementById('panel-after');
+
+    tabBefore.addEventListener('click', () => {
+      tabBefore.className = 'tab-btn active-red';
+      tabAfter.className = 'tab-btn';
+      panelBefore.classList.add('active');
+      panelAfter.classList.remove('active');
+      if (magnifierActive) refreshMagnifierClone();
+    });
+
+    tabAfter.addEventListener('click', () => {
+      tabAfter.className = 'tab-btn active-emerald';
+      tabBefore.className = 'tab-btn';
+      panelAfter.classList.add('active');
+      panelBefore.classList.remove('active');
+      if (magnifierActive) refreshMagnifierClone();
+    });
+
+    /* ==========================================================================
+       [5] 상단 툴바 제어 (Home, Overview Grid, Theme, Fullscreen)
+       ========================================================================== */
+    document.getElementById('btn-home').addEventListener('click', () => goToSlide(0, false));
+    document.getElementById('btn-prev').addEventListener('click', prevStepOrSlide);
+    document.getElementById('btn-next').addEventListener('click', nextStepOrSlide);
+
+    // 테마 전환 (Dark <-> Light)
+    const btnTheme = document.getElementById('btn-theme');
+    btnTheme.addEventListener('click', () => {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+      htmlEl.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      btnTheme.textContent = isDark ? '🌙 다크모드' : '☀️ 라이트모드';
+      if (magnifierActive) refreshMagnifierClone();
+    });
+
+    // 전체화면 전환
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // 4x3 전체 목차 그리드 모달
+    const overviewModal = document.getElementById('overview-modal');
+    const overviewGrid = document.getElementById('overview-grid');
+
+    function openOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((s, idx) => {
+        const card = document.createElement('div');
+        card.className = `thumb-card ${idx === currentSlideIdx ? 'current' : ''}`;
+        const num = String(idx + 1).padStart(2, '0');
+        const title = s.dataset.title || `슬라이드 ${num}`;
+        card.innerHTML = `
+          <div class="thumb-num">SLIDE ${num}</div>
+          <div class="thumb-title">${title}</div>
+        `;
+        card.addEventListener('click', () => {
+          goToSlide(idx, false);
+          closeOverview();
+        });
+        overviewGrid.appendChild(card);
+      });
+      overviewModal.classList.add('visible');
+    }
+
+    function closeOverview() {
+      overviewModal.classList.remove('visible');
+    }
+
+    document.getElementById('btn-overview').addEventListener('click', () => {
+      if (overviewModal.classList.contains('visible')) closeOverview();
+      else openOverview();
+    });
+
+    document.getElementById('btn-close-overview').addEventListener('click', closeOverview);
+    overviewModal.addEventListener('click', (e) => {
+      if (e.target === overviewModal) closeOverview();
+    });
+
+    /* ==========================================================================
+       [6] 하단 발표 도구: Canvas 판서 (펜 / 형광펜 / 지우기)
+       ========================================================================== */
+    const canvas = document.getElementById('draw-canvas');
+    const ctx = canvas.getContext('2d');
+    const btnPen = document.getElementById('btn-pen');
+    const btnHighlighter = document.getElementById('btn-highlighter');
+    const penColorsBox = document.getElementById('pen-colors');
+    const colorChips = document.querySelectorAll('.color-chip');
+
+    let drawMode = 'none'; // 'none' | 'pen' | 'highlighter'
+    let penColor = '#EF4444';
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // 창 크기 변경 시 Canvas 해상도 동기화 및 기존 판서 보존
+    function resizeCanvas() {
+      const temp = document.createElement('canvas');
+      temp.width = canvas.width;
+      temp.height = canvas.height;
+      if (temp.width > 0 && temp.height > 0) {
+        temp.getContext('2d').drawImage(canvas, 0, 0);
+      }
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (temp.width > 0 && temp.height > 0) {
+        ctx.drawImage(temp, 0, 0, canvas.width, canvas.height);
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function setDrawMode(mode) {
+      if (drawMode === mode) {
+        drawMode = 'none';
+      } else {
+        drawMode = mode;
+      }
+
+      btnPen.classList.toggle('active', drawMode === 'pen');
+      btnHighlighter.classList.toggle('active', drawMode === 'highlighter');
+      penColorsBox.classList.toggle('visible', drawMode === 'pen');
+      canvas.classList.toggle('drawing-active', drawMode !== 'none');
+
+      // 판서 활성화 시 레이저·돋보기 비활성화
+      if (drawMode !== 'none') {
+        if (laserActive) toggleLaser();
+        if (magnifierActive) toggleMagnifier();
+      }
+    }
+
+    btnPen.addEventListener('click', () => setDrawMode('pen'));
+    btnHighlighter.addEventListener('click', () => setDrawMode('highlighter'));
+
+    colorChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        colorChips.forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        penColor = chip.dataset.color;
+      });
+    });
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    document.getElementById('btn-clear-canvas').addEventListener('click', clearCanvas);
+
+    function getPointerPos(e) {
+      if (e.touches && e.touches.length > 0) {
+        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    function startDraw(e) {
+      if (drawMode === 'none') return;
+      isDrawing = true;
+      const pos = getPointerPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing || drawMode === 'none') return;
+      e.preventDefault();
+      const pos = getPointerPos(e);
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (drawMode === 'pen') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = penColor;
+        ctx.lineWidth = 3.5;
+      } else if (drawMode === 'highlighter') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.4)';
+        ctx.lineWidth = 15;
+      }
+
+      ctx.stroke();
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function endDraw() {
+      isDrawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    window.addEventListener('touchend', endDraw);
+
+    /* ==========================================================================
+       [7] 하단 발표 도구: 레이저 포인터, 발표 타이머, 돋보기, 화면 가리기
+       ========================================================================== */
+    // 레이저 포인터
+    const btnLaser = document.getElementById('btn-laser');
+    const laserDot = document.getElementById('laser-dot');
+    let laserActive = false;
+
+    function toggleLaser() {
+      laserActive = !laserActive;
+      btnLaser.classList.toggle('active', laserActive);
+      laserDot.style.display = laserActive ? 'block' : 'none';
+      if (laserActive && drawMode !== 'none') setDrawMode('none');
+    }
+
+    btnLaser.addEventListener('click', toggleLaser);
+
+    window.addEventListener('mousemove', (e) => {
+      if (laserActive) {
+        laserDot.style.left = `${e.clientX}px`;
+        laserDot.style.top = `${e.clientY}px`;
+        const trail = document.createElement('div');
+        trail.className = 'laser-trail';
+        trail.style.left = `${e.clientX}px`;
+        trail.style.top = `${e.clientY}px`;
+        document.body.appendChild(trail);
+        setTimeout(() => trail.remove(), 350);
+      }
+
+      if (magnifierActive) {
+        updateMagnifierPosition(e.clientX, e.clientY);
+      }
+    });
+
+    // 발표 타이머
+    const btnTimer = document.getElementById('btn-timer');
+    const timerPopup = document.getElementById('timer-popup');
+    const timerDisplay = document.getElementById('timer-display');
+    let timerTotalSec = 600;
+    let timerRemainSec = 600;
+    let timerInterval = null;
+
+    function renderTimer() {
+      const m = String(Math.floor(timerRemainSec / 60)).padStart(2, '0');
+      const s = String(timerRemainSec % 60).padStart(2, '0');
+      timerDisplay.textContent = `${m}:${s}`;
+      timerDisplay.classList.toggle('warning', timerRemainSec < 60);
+    }
+
+    function toggleTimerPopup() {
+      const visible = timerPopup.classList.toggle('visible');
+      btnTimer.classList.toggle('active', visible);
+    }
+
+    btnTimer.addEventListener('click', toggleTimerPopup);
+
+    document.querySelectorAll('#timer-popup [data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerTotalSec = Number(btn.dataset.preset);
+        timerRemainSec = timerTotalSec;
+        renderTimer();
+      });
+    });
+
+    document.getElementById('timer-start').addEventListener('click', () => {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timerRemainSec > 0) {
+          timerRemainSec--;
+          renderTimer();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }, 1000);
+    });
+
+    document.getElementById('timer-pause').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    });
+
+    document.getElementById('timer-reset').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemainSec = timerTotalSec;
+      renderTimer();
+    });
+
+    // 화면 가리기 (Blackout B / Whiteout W)
+    const screenCurtain = document.getElementById('screen-curtain');
+    const btnBlackout = document.getElementById('btn-blackout');
+
+    function toggleCurtain(mode) {
+      if (screenCurtain.classList.contains(mode)) {
+        screenCurtain.className = '';
+        btnBlackout.classList.remove('active');
+      } else {
+        screenCurtain.className = mode;
+        btnBlackout.classList.add('active');
+      }
+    }
+
+    btnBlackout.addEventListener('click', () => toggleCurtain('blackout'));
+    screenCurtain.addEventListener('click', () => {
+      screenCurtain.className = '';
+      btnBlackout.classList.remove('active');
+    });
+
+    // 2배 원형 돋보기 렌즈 (200px)
+    const btnMagnifier = document.getElementById('btn-magnifier');
+    const magnifierLens = document.getElementById('magnifier-lens');
+    const magnifierClone = document.getElementById('magnifier-clone');
+    const slideDeck = document.getElementById('slide-deck');
+    let magnifierActive = false;
+
+    function refreshMagnifierClone() {
+      magnifierClone.innerHTML = '';
+      const clonedDeck = slideDeck.cloneNode(true);
+      clonedDeck.removeAttribute('id');
+      const rect = slideDeck.getBoundingClientRect();
+      clonedDeck.style.width = `${rect.width}px`;
+      clonedDeck.style.height = `${rect.height}px`;
+      clonedDeck.style.maxWidth = 'none';
+      clonedDeck.style.maxHeight = 'none';
+      clonedDeck.style.margin = '0';
+      magnifierClone.appendChild(clonedDeck);
+    }
+
+    function updateMagnifierPosition(clientX, clientY) {
+      magnifierLens.style.left = `${clientX}px`;
+      magnifierLens.style.top = `${clientY}px`;
+      const rect = slideDeck.getBoundingClientRect();
+      const relX = clientX - rect.left;
+      const relY = clientY - rect.top;
+      const scale = 2;
+      const radius = 100;
+      magnifierClone.style.transform = `translate(${radius - relX * scale}px, ${radius - relY * scale}px) scale(${scale})`;
+    }
+
+    function toggleMagnifier() {
+      magnifierActive = !magnifierActive;
+      btnMagnifier.classList.toggle('active', magnifierActive);
+      magnifierLens.style.display = magnifierActive ? 'block' : 'none';
+      if (magnifierActive) {
+        if (drawMode !== 'none') setDrawMode('none');
+        refreshMagnifierClone();
+      }
+    }
+
+    btnMagnifier.addEventListener('click', toggleMagnifier);
+
+    /* ==========================================================================
+       [8] 키보드 단축키 및 모바일 터치 스와이프 내비게이션
+       ========================================================================== */
+    window.addEventListener('keydown', (e) => {
+      // 입력 요소 포커스 중이면 무시
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      const key = e.key;
+      if (key === 'ArrowRight' || key === ' ' || key === 'PageDown') {
+        e.preventDefault();
+        nextStepOrSlide();
+      } else if (key === 'ArrowLeft' || key === 'PageUp') {
+        e.preventDefault();
+        prevStepOrSlide();
+      } else if (key === 'Home') {
+        e.preventDefault();
+        goToSlide(0, false);
+      } else if (key === 'End') {
+        e.preventDefault();
+        goToSlide(totalSlides - 1, true);
+      } else if (key === 'p' || key === 'P') {
+        setDrawMode('pen');
+      } else if (key === 'h' || key === 'H') {
+        setDrawMode('highlighter');
+      } else if (key === 'c' || key === 'C') {
+        clearCanvas();
+      } else if (key === 'l' || key === 'L') {
+        toggleLaser();
+      } else if (key === 't' || key === 'T') {
+        toggleTimerPopup();
+      } else if (key === 'b' || key === 'B') {
+        toggleCurtain('blackout');
+      } else if (key === 'w' || key === 'W') {
+        toggleCurtain('whiteout');
+      } else if (key === 'm' || key === 'M') {
+        if (overviewModal.classList.contains('visible')) closeOverview();
+        else openOverview();
+      } else if (key === 'Escape') {
+        if (overviewModal.classList.contains('visible')) closeOverview();
+        if (screenCurtain.className !== '') {
+          screenCurtain.className = '';
+          btnBlackout.classList.remove('active');
+        }
+        if (drawMode !== 'none') setDrawMode('none');
+        if (laserActive) toggleLaser();
+        if (magnifierActive) toggleMagnifier();
+      }
+    });
+
+    // 모바일 좌우 스와이프 터치 지원 (판서 모드가 아닐 때)
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    slideDeck.addEventListener('touchstart', (e) => {
+      if (drawMode !== 'none') return;
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    slideDeck.addEventListener('touchend', (e) => {
+      if (drawMode !== 'none') return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) nextStepOrSlide();
+        else prevStepOrSlide();
+      }
+    }, { passive: true });
+
+    // 초기 렌더링 상태 설정
+    goToSlide(0, false);
+    renderTimer();
+  </script>
+</body>
+</html>
